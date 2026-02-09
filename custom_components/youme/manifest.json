@@ -1,0 +1,10 @@
+{
+  "domain": "youme",
+  "name": "YouMe Door Unlock",
+  "codeowners": ["@raymonddeng"],
+  "config_flow": true,
+  "documentation": "https://github.com/raymonddeng/youme",
+  "iot_class": "cloud_polling",
+  "version": "1.0.0",
+  "requirements": ["aiohttp>=3.9.0"]
+}

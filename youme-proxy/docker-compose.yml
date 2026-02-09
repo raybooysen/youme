@@ -1,0 +1,7 @@
+services:
+  youme-proxy:
+    build: .
+    ports:
+      - "7777:7777"
+    env_file: .env
+    restart: unless-stopped

@@ -1,0 +1,21 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to YouMe Proxy",
+        "data": {
+          "proxy_url": "Proxy URL",
+          "api_key": "API Key"
+        },
+        "data_description": {
+          "proxy_url": "URL of the youme-proxy service (e.g. http://192.168.1.50:8080)",
+          "api_key": "API key configured in the youme-proxy .env file"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Cannot connect to proxy. Check the URL and ensure the service is running.",
+      "invalid_auth": "Invalid API key."
+    }
+  }
+}
