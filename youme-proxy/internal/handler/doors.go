@@ -43,14 +43,18 @@ func UnlockHandler(client *eazable.Client, logger *slog.Logger) http.HandlerFunc
 			return
 		}
 
+		doorName := client.DoorName(doorID)
+
+		logger.Info("unlocking door", "door_id", doorID, "door_name", doorName)
+
 		err = client.UnlockDoor(doorID)
 		if err != nil {
-			logger.Error("failed to unlock door", "door_id", doorID, "error", err)
+			logger.Error("failed to unlock door", "door_id", doorID, "door_name", doorName, "error", err)
 			http.Error(w, fmt.Sprintf(`{"error":"%s"}`, err.Error()), http.StatusBadGateway)
 			return
 		}
 
-		logger.Info("door unlocked", "door_id", doorID)
+		logger.Info("door unlocked", "door_id", doorID, "door_name", doorName)
 
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]bool{"success": true})
