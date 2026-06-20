@@ -72,6 +72,7 @@ type Client struct {
 	mu     sync.RWMutex
 	token  string
 	userID int
+	doors  map[int]string // door ID -> display name, populated by GetDoors
 	logger *slog.Logger
 }
 
@@ -267,7 +268,25 @@ func (c *Client) GetDoors() ([]Door, error) {
 	if err := json.Unmarshal(apiResp.Data, &doors); err != nil {
 		return nil, fmt.Errorf("parsing doors: %w", err)
 	}
+
+	// Refresh the door-name cache so unlock logging can resolve names.
+	cache := make(map[int]string, len(doors))
+	for _, d := range doors {
+		cache[d.DoorID] = d.DisplayName
+	}
+	c.mu.Lock()
+	c.doors = cache
+	c.mu.Unlock()
+
 	return doors, nil
+}
+
+// DoorName returns the cached display name for a door ID, or "" if unknown.
+// The cache is populated by GetDoors; no live fetch is performed here.
+func (c *Client) DoorName(doorID int) string {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	return c.doors[doorID]
 }
 
 // UnlockDoor sends an unlock command for the given door ID.
@@ -281,4 +300,17 @@ func (c *Client) UnlockDoor(doorID int) error {
 		return fmt.Errorf("unlock failed: code=%d msg=%s", apiResp.Code, apiResp.Msg)
 	}
 	return nil
+}
+
+// GetMaintenanceStatus checks the system maintenance status.
+func (c *Client) GetMaintenanceStatus() (*APIResponse, error) {
+	req, err := http.NewRequest("GET", c.cfg.BaseURL+"/v1/api/users/open/maintenance", nil)
+	if err != nil {
+		return nil, fmt.Errorf("creating request: %w", err)
+	}
+	
+	// Use standard headers but do not force auth/login.
+	c.setAuthHeaders(req)
+
+	return c.doRequest(req)
 }

@@ -127,6 +127,50 @@ func TestGetDoors_Success(t *testing.T) {
 	}
 }
 
+func TestDoorName_CachedAfterGetDoors(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/v1/api/users/auth/singeIn":
+			json.NewEncoder(w).Encode(APIResponse{
+				Code: 0,
+				Data: json.RawMessage(`{"id":1,"token":"tok","phone":"x","userName":"x","role":1}`),
+				Flag: true,
+				Msg:  "Success",
+			})
+		case "/v1/api/users/property/doors":
+			json.NewEncoder(w).Encode(APIResponse{
+				Code: 0,
+				Data: json.RawMessage(`[{"doorId":30052,"id":30052,"displayName":"Side Gate","doorType":2,"showLock":true,"showQr":true,"sipAccount":"sip1"}]`),
+				Flag: true,
+				Msg:  "Success",
+			})
+		default:
+			t.Errorf("unexpected path: %s", r.URL.Path)
+		}
+	}))
+	defer srv.Close()
+
+	client := NewClient(Config{BaseURL: srv.URL, Phone: "x", Password: "x"}, testLogger())
+
+	// Before any fetch, the cache is empty.
+	if name := client.DoorName(30052); name != "" {
+		t.Errorf("expected empty name before fetch, got %q", name)
+	}
+
+	if _, err := client.GetDoors(); err != nil {
+		t.Fatalf("GetDoors() error: %v", err)
+	}
+
+	// After fetch, the door name is cached.
+	if name := client.DoorName(30052); name != "Side Gate" {
+		t.Errorf("expected 'Side Gate', got %q", name)
+	}
+	// Unknown door IDs return empty.
+	if name := client.DoorName(99999); name != "" {
+		t.Errorf("expected empty name for unknown door, got %q", name)
+	}
+}
+
 func TestUnlockDoor_AutoRelogin(t *testing.T) {
 	var loginCount atomic.Int32
 

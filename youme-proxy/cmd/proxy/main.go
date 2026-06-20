@@ -53,6 +53,17 @@ func main() {
 		CountryCode: country,
 	}, logger)
 
+	// Query doors at startup to surface available doors and warm the name cache.
+	logger.Info("querying doors")
+	if doors, err := client.GetDoors(); err != nil {
+		logger.Warn("failed to query doors at startup", "error", err)
+	} else {
+		logger.Info("doors retrieved", "count", len(doors))
+		for _, d := range doors {
+			logger.Info("door", "door_id", d.DoorID, "door_name", d.DisplayName)
+		}
+	}
+
 	// Set up routes.
 	mux := http.NewServeMux()
 
