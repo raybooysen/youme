@@ -22,3 +22,9 @@ youme-proxy/youme-proxy
 .vscode/
 *.swp
 *.swo
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/

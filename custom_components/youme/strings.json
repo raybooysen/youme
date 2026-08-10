@@ -5,10 +5,29 @@
         "title": "Connect to YouMe Proxy",
         "data": {
           "proxy_url": "Proxy URL",
-          "api_key": "API Key"
+          "api_key": "API key"
         },
         "data_description": {
-          "proxy_url": "URL of the youme-proxy service (e.g. http://192.168.1.50:8080)",
+          "proxy_url": "URL of the youme-proxy service (e.g. http://192.168.1.50:7777)",
+          "api_key": "API key configured in the youme-proxy .env file"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Re-authenticate with YouMe Proxy",
+        "description": "The proxy at {proxy_url} rejected the current API key. Enter the current value of API_KEY from its .env file.",
+        "data": {
+          "api_key": "API key"
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigure YouMe Proxy",
+        "description": "Update the proxy address or API key. Your existing gate buttons and their automations are preserved.",
+        "data": {
+          "proxy_url": "Proxy URL",
+          "api_key": "API key"
+        },
+        "data_description": {
+          "proxy_url": "URL of the youme-proxy service (e.g. http://192.168.1.50:7777)",
           "api_key": "API key configured in the youme-proxy .env file"
         }
       }
@@ -16,6 +35,21 @@
     "error": {
       "cannot_connect": "Cannot connect to proxy. Check the URL and ensure the service is running.",
       "invalid_auth": "Invalid API key."
+    },
+    "abort": {
+      "already_configured": "This proxy is already configured.",
+      "reauth_successful": "Re-authentication was successful.",
+      "reconfigure_successful": "Reconfiguration was successful."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "proxy": {
+        "name": "Proxy"
+      },
+      "system_status": {
+        "name": "System status"
+      }
     }
   }
 }

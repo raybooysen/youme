@@ -1,0 +1,66 @@
+name: Validate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # Weekly, so HACS/hassfest rule changes surface without a push.
+    - cron: "0 0 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  hacs:
+    name: HACS
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: HACS validation
+        uses: hacs/action@main
+        with:
+          category: integration
+          # `brands` requires either local brand assets or an entry in the
+          # home-assistant/brands repository. Both exist to gate inclusion in
+          # the HACS *default store*, which this integration is not headed for
+          # -- it is installed as a custom repository. Drop this ignore if that
+          # ever changes.
+          ignore: brands
+
+  hassfest:
+    name: hassfest
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: home-assistant/actions/hassfest@master
+
+  test:
+    name: pytest
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - name: Install test dependencies
+        # Pins homeassistant to the version running on the target host, so a
+        # green run here means the suite passed against what is deployed.
+        run: pip install -r requirements_test.txt
+      - name: Run tests
+        run: pytest
+
+  proxy:
+    name: go test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: youme-proxy
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: youme-proxy/go.mod
+      - run: go build ./...
+      - run: go test ./...
