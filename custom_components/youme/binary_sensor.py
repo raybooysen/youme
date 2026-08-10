@@ -1,52 +1,84 @@
 from __future__ import annotations
 
 import logging
-from datetime import timedelta
-
-import aiohttp
 
 from homeassistant.components.binary_sensor import (
     BinarySensorDeviceClass,
     BinarySensorEntity,
 )
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import CONF_API_KEY, CONF_PROXY_URL, DOMAIN
+from . import YouMeConfigEntry
+from .const import DOMAIN, HUB_NAME, MANUFACTURER
+from .coordinator import YouMeCoordinator
 
 _LOGGER = logging.getLogger(__name__)
 
-SCAN_INTERVAL = timedelta(seconds=60)
-
 
 async def async_setup_entry(
-    hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback
+    hass: HomeAssistant,
+    entry: YouMeConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    config = hass.data[DOMAIN][entry.entry_id]
+    coordinator = entry.runtime_data
     async_add_entities(
-        [YouMeProxyHealthSensor(config[CONF_PROXY_URL], config[CONF_API_KEY])]
+        [
+            YouMeProxyHealthSensor(coordinator),
+            YouMeSystemStatusSensor(coordinator),
+        ]
     )
 
 
-class YouMeProxyHealthSensor(BinarySensorEntity):
-    _attr_name = "YouMe Proxy"
-    _attr_unique_id = "youme_proxy_health"
+class YouMeHubSensor(CoordinatorEntity[YouMeCoordinator], BinarySensorEntity):
+    """Base for the two sensors that describe the service rather than a gate."""
+
+    _attr_has_entity_name = True
     _attr_device_class = BinarySensorDeviceClass.CONNECTIVITY
 
-    def __init__(self, proxy_url: str, api_key: str) -> None:
-        self._proxy_url = proxy_url
-        self._api_key = api_key
-        self._attr_is_on = None
+    def __init__(self, coordinator: YouMeCoordinator) -> None:
+        super().__init__(coordinator)
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, coordinator.config_entry.entry_id)},
+            name=HUB_NAME,
+            manufacturer=MANUFACTURER,
+        )
 
-    async def async_update(self) -> None:
-        try:
-            async with aiohttp.ClientSession() as session:
-                async with session.get(
-                    f"{self._proxy_url}/api/v1/doors",
-                    headers={"Authorization": f"Bearer {self._api_key}"},
-                    timeout=aiohttp.ClientTimeout(total=15),
-                ) as resp:
-                    self._attr_is_on = resp.status == 200
-        except (aiohttp.ClientError, TimeoutError):
-            self._attr_is_on = False
+    @property
+    def available(self) -> bool:
+        """Always available. This is deliberate, and it is not a bug.
+
+        CoordinatorEntity would make these sensors unavailable exactly when the
+        coordinator cannot reach the proxy -- which is the moment they exist to
+        report. An unavailable sensor carries no signal; `off` does. Reporting the
+        outage IS the job of these two entities, so they must outlive it.
+
+        Do not "fix" this to match the buttons, which correctly go unavailable.
+        """
+        return True
+
+
+class YouMeProxyHealthSensor(YouMeHubSensor):
+    """Whether the local youme-proxy is answering."""
+
+    _attr_unique_id = "youme_proxy_health"
+    _attr_translation_key = "proxy"
+
+    @property
+    def is_on(self) -> bool:
+        return self.coordinator.last_update_success
+
+
+class YouMeSystemStatusSensor(YouMeHubSensor):
+    """Whether the upstream Eazable service reports itself healthy."""
+
+    _attr_unique_id = "youme_system_status"
+    _attr_translation_key = "system_status"
+
+    @property
+    def is_on(self) -> bool:
+        if not self.coordinator.last_update_success or self.coordinator.data is None:
+            return False
+        return self.coordinator.data.status_flag

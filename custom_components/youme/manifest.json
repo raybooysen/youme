@@ -1,10 +1,12 @@
 {
   "domain": "youme",
   "name": "YouMe Door Unlock",
-  "codeowners": ["@raymonddeng"],
+  "codeowners": ["@raybooysen"],
   "config_flow": true,
-  "documentation": "https://github.com/raymonddeng/youme",
+  "documentation": "https://github.com/raybooysen/youme",
+  "integration_type": "hub",
   "iot_class": "cloud_polling",
-  "version": "1.0.0",
-  "requirements": ["aiohttp>=3.9.0"]
+  "issue_tracker": "https://github.com/raybooysen/youme/issues",
+  "loggers": ["custom_components.youme"],
+  "version": "1.2.0"
 }

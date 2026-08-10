@@ -1,0 +1,3 @@
+# Pins homeassistant==2026.8.1, matching the version deployed on stack-zero.
+# Bump this in lockstep with the HA container image, not ahead of it.
+pytest-homeassistant-custom-component==0.13.355
